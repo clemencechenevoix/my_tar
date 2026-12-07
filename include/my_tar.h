@@ -18,5 +18,8 @@ flag_t* get_main_var(char**, int);
 // - create - /
 int create_tarball(flag_t*, char**);
 
+// - print - //
+int print_tarball(flag_t*, char**);
+
 // --- my_tar.c --- //
 void my_tar();

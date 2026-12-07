@@ -249,7 +249,11 @@ flag_t* get_main_var(char** argv, int argc) {
     return struct_flag;
 }
 
-// test file
+
+// --- create tarball --- //
+
+// - folder gestion - //
+
 /**
 * @brief find the path of the file with the named file_name
 * @param char* file_name (the name of the file)
@@ -320,7 +324,7 @@ int get_folder_info(char* folder_name, char* null_string, int fd) {
     return 0;
 }
 
-// --- create tarball --- //
+// - create - //
 
 int create_tarball(flag_t* struct_flag, char** argv) {
     if(struct_flag->length_file == 0){
@@ -373,4 +377,48 @@ int create_tarball(flag_t* struct_flag, char** argv) {
     write(file, null_string, 512);
     close(file);
     return status;
+}
+
+// --- print tarball --- //
+
+int print_all_tarball(int fd) {
+    char read_buffer[512];
+    int nb = 512;
+    int is_header = 1;
+
+    nb = read(fd, read_buffer, 512);
+    while(nb == 512) {
+        if (is_header == 1) {
+            printf("%s\n", )
+            write(0, read_buffer, 100);
+            write(0, "\n", 1);
+            
+            if (read_buffer[156] != '5') {
+                is_header = 0;
+            }
+        } else if (read_buffer[511] == 0) {
+            is_header = 1;
+        }
+        
+        nb = read(fd, read_buffer, 512);
+    }
+    
+    return 0;
+}
+
+int print_part_tarball(flag_t* struct_flag, int fd) {
+    return 0
+}
+
+int print_tarball(flag_t* struct_flag, char** argv) {
+    int file = open(argv[struct_flag->index_tarball], O_RDONLY);
+
+    if (struct_flag->length_file == 0) {
+        print_all_tarball(file);
+    } else {
+        print_part_tarball(flag_t* struct_flag, file);
+    }
+
+    close(file);
+    return 0;
 }
