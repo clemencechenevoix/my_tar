@@ -10,13 +10,13 @@
 // --- option.c --- //
 
 int create_file(char*);
-int add_tar_content(length_header_t*, char*, char*, int);
+int add_tar_content(char*, char*, int);
 
 // - main_var (flags) - //
 flag_t* get_main_var(char**, int);
 
 // - create - /
-int create_archive(flag_t*, length_header_t*, char**);
+int create_archive(flag_t*, char**);
 
 // --- my_tar.c --- //
 void my_tar();

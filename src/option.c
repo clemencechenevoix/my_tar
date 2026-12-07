@@ -3,11 +3,139 @@
 
 // ----- function ----- //
 
+// - create file - //
+
 int create_file(char* file_name) {
     int fichier = open(file_name, O_CREAT);
     if (fichier != -1) {
         close(fichier);
     }
+    return 0;
+}
+
+// - add content - //
+
+void set_mode_string(char* mode, char* string) {
+    int index = 0;
+
+    while (index < 3) {
+        mode[index] = string[index + 3];
+        index += 1;
+    }
+    mode[index] = '\0';
+}
+
+void set_typeflag(start_header_t* struct_start_header) {
+    char* mode = malloc(sizeof(char) * 4);
+    set_mode_string(mode, struct_start_header->mode);
+
+    struct_start_header->typeflag[0] = struct_start_header->mode[1];
+
+    my_memset(struct_start_header->mode, '0', my_length(struct_start_header->mode));
+    my_strcpy(struct_start_header->mode, mode);
+    free(mode);
+}
+
+void set_number_format(char* number_string, int size_length) {
+    int length = my_length(number_string);
+    int index = 0;
+    if (length >= size_length - 1) {
+        return;
+    }
+
+    char temp[size_length];
+    my_strcpy(temp, number_string);
+    
+    my_memset(number_string, '0', size_length - 1);
+    while (index < length) {
+        number_string[size_length - 1 - length + index] = temp[index];
+        index += 1;
+    }
+}
+
+void set_number(start_header_t* struct_start_header) {
+    set_number_format(struct_start_header->mode, sizeof(struct_start_header->mode));
+    set_number_format(struct_start_header->uid, sizeof(struct_start_header->uid));
+    set_number_format(struct_start_header->gid, sizeof(struct_start_header->gid));
+    set_number_format(struct_start_header->size, sizeof(struct_start_header->size));
+    set_number_format(struct_start_header->mtime, sizeof(struct_start_header->mtime));
+}
+
+int get_chksum(void* struct_start_header) {
+    int count = 0;
+    int index;
+    unsigned char* pointer = struct_start_header;
+
+    while (index < 512) {
+        count += *pointer ;
+        pointer += 1;
+        index += 1;
+    }
+
+    return count;
+}
+
+void set_chksum(start_header_t* struct_start_header) {
+    my_memset(struct_start_header->chksum, ' ', sizeof(struct_start_header->chksum));
+    my_itoa(struct_start_header->chksum, get_chksum(struct_start_header), 8);
+    struct_start_header->chksum[sizeof(struct_start_header->chksum) - 2] = 0;
+    set_number_format(struct_start_header->chksum, sizeof(struct_start_header->chksum) - 1);
+    
+}
+
+start_header_t* create_start_header(char* file_name) {
+    start_header_t* struct_start_header = malloc(sizeof(start_header_t));
+    my_memset(struct_start_header, 0, 512);
+    
+    struct stat informations;
+    stat(file_name, &informations);
+    // vérifié stat
+    
+    my_strcpy(struct_start_header->name,file_name);
+    
+    // stat
+    my_itoa(struct_start_header->mode, informations.st_mode, 8);
+    my_itoa(struct_start_header->uid, informations.st_uid, 8);
+    my_itoa(struct_start_header->gid, informations.st_gid, 8);
+    my_itoa(struct_start_header->size, informations.st_size, 8);
+    my_itoa(struct_start_header->mtime, informations.st_mtime, 8);
+    my_itoa(struct_start_header->devmajor, major(informations.st_dev), 10);
+    my_itoa(struct_start_header->devminor, minor(informations.st_dev), 10);
+
+    // struct_start_header->linkname
+    my_strcpy(struct_start_header->magic, "ustar");
+    my_strcpy(struct_start_header->version, "00");
+    // struct_start_header->uname
+    // struct_start_header->gname
+    // struct_start_header->prefix
+    
+    set_typeflag(struct_start_header);
+    set_number(struct_start_header);
+    set_chksum(struct_start_header);
+    
+    return struct_start_header;
+}
+
+void write_file_content(char* file_name, char* null_string, int fd) {
+    char read_buffer[512];
+
+    int file_to_read = open(file_name, O_RDWR);
+    int nb = 512;
+
+    while(nb == 512) {
+        nb = read(file_to_read, read_buffer, 512);
+        write(fd, read_buffer, nb);
+    }
+    close(file_to_read);
+    write(fd, null_string, 512 - nb);
+}
+
+int add_tar_content(char* file_name, char* null_string, int fd) { // caracter null = 0
+    start_header_t* struct_start_header = create_start_header(file_name);
+    write(fd, struct_start_header, 512);
+    free_start_header(struct_start_header);
+    write_file_content(file_name, null_string, fd);
+
     return 0;
 }
 
@@ -114,7 +242,7 @@ flag_t* get_main_var(char** argv, int argc) {
 
 // --- create tarball --- //
 
-int create_archive(flag_t* struct_flag, length_header_t* struct_length_header, char** argv) {
+int create_archive(flag_t* struct_flag, char** argv) {
     if(struct_flag->length_file == 0){
         printf("my_tar: Cowardly refusing to create an empty archive\n");
         return -1;
@@ -133,7 +261,7 @@ int create_archive(flag_t* struct_flag, length_header_t* struct_length_header, c
     }
     if(check_if_file_exist(argv[struct_flag->index_tarball]) == 0){
         status = create_file(argv[struct_flag->index_tarball]); // pas oublier ajouté dernière ligne qui correspond à ?
-        printf("a\n");
+
         if(status < 0) {
             printf("my_tar: the program encountered an error\n");
             return status;
@@ -143,8 +271,8 @@ int create_archive(flag_t* struct_flag, length_header_t* struct_length_header, c
     int index = 0;
     int fichier = open(argv[struct_flag->index_tarball], O_WRONLY);
     while(index < struct_flag->length_file) {
-        printf("b\n");
-        status = add_tar_content(struct_length_header, argv[struct_flag->array_file[index]], null_string, fichier); // à la fin
+        status = add_tar_content(argv[struct_flag->array_file[index]], null_string, fichier);
+
         if(status < 0) {
             printf("my_tar: the program encountered an error\n");
             close(fichier);
@@ -152,7 +280,7 @@ int create_archive(flag_t* struct_flag, length_header_t* struct_length_header, c
         }
         index += 1;
     }
-    printf("c\n");
+
     write(fichier, null_string, 512);
     write(fichier, null_string, 512);
     close(fichier);

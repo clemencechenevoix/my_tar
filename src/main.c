@@ -10,12 +10,9 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    length_header_t* struct_length_header = init_length_header();
-
-    create_archive(struct_flag, struct_length_header, argv);
+    create_archive(struct_flag, argv);
 
     free_flag(struct_flag);
-    free_length_header(struct_length_header);
 
     return 0;
 }
