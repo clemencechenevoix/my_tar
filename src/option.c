@@ -6,9 +6,9 @@
 // - create file - //
 
 int create_file(char* file_name) {
-    int fichier = open(file_name, O_CREAT);
-    if (fichier != -1) {
-        close(fichier);
+    int file = open(file_name, O_CREAT);
+    if (file != -1) {
+        close(file);
     }
     return 0;
 }
@@ -322,7 +322,7 @@ int get_folder_info(char* folder_name, char* null_string, int fd) {
 
 // --- create tarball --- //
 
-int create_archive(flag_t* struct_flag, char** argv) {
+int create_tarball(flag_t* struct_flag, char** argv) {
     if(struct_flag->length_file == 0){
         printf("my_tar: Cowardly refusing to create an empty archive\n");
         return -1;
@@ -349,28 +349,28 @@ int create_archive(flag_t* struct_flag, char** argv) {
     }
 
     int index = 0;
-    int fichier = open(argv[struct_flag->index_tarball], O_WRONLY);
+    int file = open(argv[struct_flag->index_tarball], O_WRONLY);
     while(index < struct_flag->length_file) {
         directory = opendir(argv[struct_flag->array_file[index]]);
 
         if(directory != NULL){
             closedir(directory);
-            add_tar_content(argv[struct_flag->array_file[index]], null_string, fichier, 1);
-            get_folder_info(argv[struct_flag->array_file[index]], null_string, fichier);
+            add_tar_content(argv[struct_flag->array_file[index]], null_string, file, 1);
+            get_folder_info(argv[struct_flag->array_file[index]], null_string, file);
         } else {
-            status = add_tar_content(argv[struct_flag->array_file[index]], null_string, fichier, 0);
+            status = add_tar_content(argv[struct_flag->array_file[index]], null_string, file, 0);
         }
 
         if(status < 0) {
             printf("my_tar: the program encountered an error\n");
-            close(fichier);
+            close(file);
             return status;
         }
         index += 1;
     }
 
-    write(fichier, null_string, 512);
-    write(fichier, null_string, 512);
-    close(fichier);
+    write(file, null_string, 512);
+    write(file, null_string, 512);
+    close(file);
     return status;
 }

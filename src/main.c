@@ -10,7 +10,7 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    create_archive(struct_flag, argv);
+    create_tarball(struct_flag, argv);
 
     free_flag(struct_flag);
 

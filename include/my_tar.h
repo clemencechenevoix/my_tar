@@ -16,7 +16,7 @@ int add_tar_content(char*, char*, int, int);
 flag_t* get_main_var(char**, int);
 
 // - create - /
-int create_archive(flag_t*, char**);
+int create_tarball(flag_t*, char**);
 
 // --- my_tar.c --- //
 void my_tar();
