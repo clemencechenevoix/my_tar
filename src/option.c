@@ -29,7 +29,14 @@ void set_typeflag(start_header_t* struct_start_header) {
     char* mode = malloc(sizeof(char) * 4);
     set_mode_string(mode, struct_start_header->mode);
 
-    struct_start_header->typeflag[0] = struct_start_header->mode[1];
+    DIR* directory;
+    directory = opendir(struct_start_header->name);
+    if(directory != NULL) {
+        struct_start_header->typeflag[0] = '5';
+        closedir(directory);
+    } else {
+        struct_start_header->typeflag[0] = '0';
+    }
 
     my_memset(struct_start_header->mode, '0', my_length(struct_start_header->mode));
     my_strcpy(struct_start_header->mode, mode);
@@ -130,11 +137,13 @@ void write_file_content(char* file_name, char* null_string, int fd) {
     write(fd, null_string, 512 - nb);
 }
 
-int add_tar_content(char* file_name, char* null_string, int fd) { // caracter null = 0
+int add_tar_content(char* file_name, char* null_string, int fd, int is_folder) { // caracter null = 0
     start_header_t* struct_start_header = create_start_header(file_name);
     write(fd, struct_start_header, 512);
     free_start_header(struct_start_header);
-    write_file_content(file_name, null_string, fd);
+    if (is_folder == 0) {
+        write_file_content(file_name, null_string, fd);
+    }    
 
     return 0;
 }
@@ -240,6 +249,77 @@ flag_t* get_main_var(char** argv, int argc) {
     return struct_flag;
 }
 
+// test file
+/**
+* @brief find the path of the file with the named file_name
+* @param char* file_name (the name of the file)
+* @param char* folder_name (the name of the folder containing the file)
+* @return char* the path of the file
+*/
+char* get_path(char* folder_name, char* file_name){
+    int length_folder_name = my_length(folder_name);
+    int length_file_name = my_length(file_name);
+    char* path = malloc(sizeof(char) * ( length_folder_name + length_file_name + 2));
+    int index = 0;
+    int index_path = 0;
+    
+    while (index < length_folder_name) {
+        path[index_path] = folder_name[index];
+        index += 1;
+        index_path += 1;
+    }
+
+    if (folder_name[length_folder_name - 1] != '/'){
+        path[index_path] = '/';
+        index_path += 1;
+    }    
+    
+    index = 0;
+    while (index < length_file_name) {
+        path[index_path] = file_name[index];
+        index += 1;
+        index_path += 1;
+    }
+    path[index_path] = '\0';
+    return path;
+}
+
+int get_folder_info(char* folder_name, char* null_string, int fd) {
+    DIR* directory;
+    DIR* entry_directory;
+    struct dirent* entry;
+    char* path;
+    
+    directory = opendir(folder_name);
+    if(directory == NULL){
+        printf("Error openning directory\n");
+        return 0;
+    }
+
+    entry = readdir(directory);
+    entry = readdir(directory);
+    while((entry = readdir(directory)) != NULL) {
+        path = get_path(folder_name, entry->d_name);
+
+        entry_directory = opendir(path);
+        if(entry_directory != NULL){
+            closedir(entry_directory);
+            add_tar_content(path, null_string, fd, 1);
+            get_folder_info(path, null_string, fd);
+        } else {
+            add_tar_content(path, null_string, fd, 0);
+        }
+
+        free(path);
+    }
+
+    if(closedir(directory) == -1){
+        printf("Error closing directory\n");
+        return -2;
+    }
+    return 0;
+}
+
 // --- create tarball --- //
 
 int create_archive(flag_t* struct_flag, char** argv) {
@@ -271,7 +351,15 @@ int create_archive(flag_t* struct_flag, char** argv) {
     int index = 0;
     int fichier = open(argv[struct_flag->index_tarball], O_WRONLY);
     while(index < struct_flag->length_file) {
-        status = add_tar_content(argv[struct_flag->array_file[index]], null_string, fichier);
+        directory = opendir(argv[struct_flag->array_file[index]]);
+
+        if(directory != NULL){
+            closedir(directory);
+            add_tar_content(argv[struct_flag->array_file[index]], null_string, fichier, 1);
+            get_folder_info(argv[struct_flag->array_file[index]], null_string, fichier);
+        } else {
+            status = add_tar_content(argv[struct_flag->array_file[index]], null_string, fichier, 0);
+        }
 
         if(status < 0) {
             printf("my_tar: the program encountered an error\n");

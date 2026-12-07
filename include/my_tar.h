@@ -10,7 +10,7 @@
 // --- option.c --- //
 
 int create_file(char*);
-int add_tar_content(char*, char*, int);
+int add_tar_content(char*, char*, int, int);
 
 // - main_var (flags) - //
 flag_t* get_main_var(char**, int);
