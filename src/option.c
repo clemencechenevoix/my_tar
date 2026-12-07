@@ -3,28 +3,12 @@
 
 // ----- function ----- //
 
-length_header_t* init_length_header() {
-    length_header_t* struct_length_header = malloc(sizeof(length_header_t));
-    struct_length_header->length = 16;
-    
-    struct_length_header->length_array[0] = 100;
-    struct_length_header->length_array[1] = 8;
-    struct_length_header->length_array[2] = 8;
-    struct_length_header->length_array[3] = 8;
-    struct_length_header->length_array[4] = 12;
-    struct_length_header->length_array[5] = 12;
-    struct_length_header->length_array[6] = 8;
-    struct_length_header->length_array[7] = 1;
-    struct_length_header->length_array[8] = 100;
-    struct_length_header->length_array[9] = 6;
-    struct_length_header->length_array[10] = 2;
-    struct_length_header->length_array[11] = 32;
-    struct_length_header->length_array[12] = 32;
-    struct_length_header->length_array[13] = 8;
-    struct_length_header->length_array[14] = 8;
-    struct_length_header->length_array[15] = 155;
-
-    return struct_length_header;
+int create_file(char* file_name) {
+    int fichier = open(file_name, O_CREAT);
+    if (fichier != -1) {
+        close(fichier);
+    }
+    return 0;
 }
 
 // --- main var (flags) --- //
@@ -126,4 +110,51 @@ flag_t* get_main_var(char** argv, int argc) {
     }
 
     return struct_flag;
+}
+
+// --- create tarball --- //
+
+int create_archive(flag_t* struct_flag, length_header_t* struct_length_header, char** argv) {
+    if(struct_flag->length_file == 0){
+        printf("my_tar: Cowardly refusing to create an empty archive\n");
+        return -1;
+    }
+
+    char null_string[512] = {0};
+
+    int status = 0;
+
+    DIR* directory;
+    directory = opendir(argv[struct_flag->index_tarball]);
+    if(directory != NULL){
+        printf("my_tar: %s: Cannot open: Is a directory\n", argv[struct_flag->index_tarball]);
+        closedir(directory);
+        return -2;
+    }
+    if(check_if_file_exist(argv[struct_flag->index_tarball]) == 0){
+        status = create_file(argv[struct_flag->index_tarball]); // pas oublier ajouté dernière ligne qui correspond à ?
+        printf("a\n");
+        if(status < 0) {
+            printf("my_tar: the program encountered an error\n");
+            return status;
+        }
+    }
+
+    int index = 0;
+    int fichier = open(argv[struct_flag->index_tarball], O_WRONLY);
+    while(index < struct_flag->length_file) {
+        printf("b\n");
+        status = add_tar_content(struct_length_header, argv[struct_flag->array_file[index]], null_string, fichier); // à la fin
+        if(status < 0) {
+            printf("my_tar: the program encountered an error\n");
+            close(fichier);
+            return status;
+        }
+        index += 1;
+    }
+    printf("c\n");
+    write(fichier, null_string, 512);
+    write(fichier, null_string, 512);
+    close(fichier);
+    return status;
 }

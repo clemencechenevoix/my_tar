@@ -9,10 +9,14 @@
 
 // --- option.c --- //
 
-length_header_t* init_length_header();
+int create_file(char*);
+int add_tar_content(length_header_t*, char*, char*, int);
 
-// --- main_var (flags) --- //
+// - main_var (flags) - //
 flag_t* get_main_var(char**, int);
+
+// - create - /
+int create_archive(flag_t*, length_header_t*, char**);
 
 // --- my_tar.c --- //
 void my_tar();

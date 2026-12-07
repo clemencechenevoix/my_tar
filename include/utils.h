@@ -18,13 +18,13 @@ typedef struct flags_s{
 typedef struct posix_header
 {                              /* byte offset */
   char name[100];               /*   0 */
-  char mode[8];                 /* 100 */
-  char uid[8];                  /* 108 */
-  char gid[8];                  /* 116 */
-  char size[12];                /* 124 */
+  char mode[8];                 /* 100 */ //!
+  char uid[8];                  /* 108 */ //! same
+  char gid[8];                  /* 116 */ //! same
+  char size[12];                /* 124 */ //! info pas bonne
   char mtime[12];               /* 136 */
   char chksum[8];               /* 148 */
-  char typeflag;                /* 156 */
+  char typeflag[1];             /* 156 */
   char linkname[100];           /* 157 */
   char magic[6];                /* 257 */
   char version[2];              /* 263 */
@@ -37,20 +37,14 @@ typedef struct posix_header
                                 /* 512 */
 }start_header_t;
 
-typedef struct length_header
-{
-  int length_array[18];
-  int length;
-}length_header_t;
-
 // ----- Function ----- //
 
 int my_length(char*);
 void my_strcpy(char*, char*);
-void my_memset(char*, char, int);
+void my_memset(void*, char, int);
 int my_write(char*, int);
 int my_power(int, int);
-void my_itoa(char*, int);
+void my_itoa(char*, int, int);
 int my_atoi(char*);
 
 // - check - //
@@ -63,4 +57,3 @@ flag_t* error_flag(flag_t*, char*, int);
 // - free - /
 void free_flag(flag_t*);
 void free_start_header(start_header_t*);
-void free_length_header(length_header_t*);
