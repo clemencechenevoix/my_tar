@@ -22,4 +22,4 @@ int create_tarball(flag_t*, char**);
 int print_tarball(flag_t*, char**);
 
 // --- my_tar.c --- //
-void my_tar();
+void my_tar(flag_t*, char**);
