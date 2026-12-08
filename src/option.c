@@ -204,7 +204,7 @@ int check_argv(flag_t* struct_flag, char** argv, int argc, int is_f, int index) 
                 return -1;
             }
         } else {
-            if (check_if_file_exist(argv[index]) == 1){
+            if (struct_flag->action == 't' || struct_flag->action == 'x' || check_if_file_exist(argv[index]) == 1){
                 struct_flag->array_file[nb_file] = index;
                 nb_file += 1;
             } else {
