@@ -168,6 +168,8 @@ int check_argv_1(flag_t* struct_flag, char** argv) {
         error_flag(struct_flag, "my_tar: You must specify one and only one of the '-ctrux' options\n", -1);
         return -1;
     }
+    struct_flag->action = argv[1][1];
+
     if (length == 3) {
         if(argv[1][2] != 'f') {
             free(autorize_action);
