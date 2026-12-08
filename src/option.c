@@ -389,7 +389,6 @@ int print_all_tarball(int fd) {
     nb = read(fd, read_buffer, 512);
     while(nb == 512) {
         if (is_header == 1) {
-            printf("%s\n", )
             write(0, read_buffer, 100);
             write(0, "\n", 1);
             
@@ -406,8 +405,96 @@ int print_all_tarball(int fd) {
     return 0;
 }
 
-int print_part_tarball(flag_t* struct_flag, int fd) {
-    return 0
+int check_if_name_equal(char* string, char* read_buffer, char is_folder) {
+    int index = 0;
+    int length = my_length(string);
+
+    if (is_folder != 1 && length != 100 && read_buffer[length] != 0){
+        return 0;
+    }
+
+    while (index < length) {
+        if (string[index] != read_buffer[index]){
+            return 0;
+        }
+        index += 1;
+    }
+
+    return 1;
+}
+
+void check_printing_file(flag_t* struct_flag, char** argv, char* read_buffer, int* is_found, int fd) {
+    int index = 0;
+    int found = 0;
+    int is_folder = 0;
+    
+    DIR* directory;
+
+    while (index < struct_flag->length_file && found == 0) {
+        directory = opendir(argv[struct_flag->array_file[index]]);
+        if (directory != NULL) {
+            is_folder = 1;
+            closedir(directory);
+        }
+        if (check_if_name_equal(argv[struct_flag->array_file[index]], read_buffer, is_folder) == 1) {
+            write(0, read_buffer, 100);
+            write(0, "\n", 1);
+            found = 1;
+        } else {
+            index += 1;
+        }
+        
+        is_folder = 0;
+    }
+
+    if (index < struct_flag->length_file && found == 1) {
+        is_found[index] = 1;
+    }
+}
+
+void init_found(int* is_found, int length, int integer) {
+    int index = 0;
+    
+    while (index < length) {
+        is_found[index] = integer;
+        index += 1;
+    }
+}
+
+int print_part_tarball(flag_t* struct_flag, char** argv, int fd) {
+    char read_buffer[512];
+    int nb = 512;
+    int is_header = 1;
+
+    int* is_found = malloc(sizeof(int) * struct_flag->length_file);
+    init_found(is_found, struct_flag->length_file, 0);
+
+    nb = read(fd, read_buffer, 512);
+    while(nb == 512) {
+        if (is_header == 1) {
+            check_printing_file(struct_flag, argv, read_buffer, is_found, fd);
+            
+            if (read_buffer[156] != '5') {
+                is_header = 0;
+            }
+        } else if (read_buffer[511] == 0) {
+            is_header = 1;
+        }
+        
+        nb = read(fd, read_buffer, 512);
+    }
+
+    int index = 0;
+    while (index < struct_flag->length_file) {
+        if (is_found[index] == 0) {
+            printf("my_tar: %s: Not found in archive\n", argv[struct_flag->array_file[index]]);
+            struct_flag->status = -6;
+        }
+        index += 1;
+    }
+
+    free(is_found);
+    return 0;
 }
 
 int print_tarball(flag_t* struct_flag, char** argv) {
@@ -416,7 +503,7 @@ int print_tarball(flag_t* struct_flag, char** argv) {
     if (struct_flag->length_file == 0) {
         print_all_tarball(file);
     } else {
-        print_part_tarball(flag_t* struct_flag, file);
+        print_part_tarball(struct_flag, argv, file);
     }
 
     close(file);

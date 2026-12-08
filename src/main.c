@@ -12,6 +12,10 @@ int main(int argc, char** argv) {
 
     print_tarball(struct_flag, argv);
 
+    if (struct_flag->status < 0) {
+        printf("my_tar: Exiting with failure status due to previous errors\n");
+    }
+
     free_flag(struct_flag);
 
     return 0;

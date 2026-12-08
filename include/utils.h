@@ -49,6 +49,7 @@ int my_atoi(char*);
 
 // - check - //
 int check_if_char_in_string(char*, char);
+int check_if_string_equal(char*, char*);
 int check_if_file_exist(char*);
 
 // - error - //

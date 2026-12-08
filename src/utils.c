@@ -111,6 +111,29 @@ int check_if_char_in_string(char* string, char charact) {
     return 0;
 }
 
+/** 
+* @brief compare two string and return if they're the same
+* @param char* string1 (a malloc buffer with enough place)
+* @param char* string2 (the string to copy)
+* @return 1 if the same, 0 if not
+*/
+int check_if_string_equal(char* string1, char* string2) {
+    int index = 0;
+    int length = my_length(string1);
+
+    if (length != my_length(string2)){
+        return 0;
+    }
+
+    while (index < length) {
+        if (string1[index] != string2[index]){
+            return 0;
+        }
+        index += 1;
+    }
+    return 1;
+}
+
 int check_if_file_exist(char* file_name) {
     int fichier = open(file_name, O_RDONLY);
     if(fichier != -1) {
