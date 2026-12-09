@@ -2,7 +2,7 @@
 #include <stdio.h> // debuging
 
 #include <fcntl.h> // include: open
-#include <unistd.h> // include: close
+#include <unistd.h> // include: close, lseek
 #include <stdlib.h> // include: malloc, free
 
 // ----- structure ----- //

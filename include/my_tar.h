@@ -21,5 +21,8 @@ int create_tarball(flag_t*, char**);
 // - print - //
 int print_tarball(flag_t*, char**);
 
+// - update - //
+int update_tarball(flag_t*, char**);
+
 // --- my_tar.c --- //
 void my_tar(flag_t*, char**);

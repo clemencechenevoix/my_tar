@@ -8,5 +8,7 @@ void my_tar(flag_t* struct_flag, char** argv) {
         create_tarball(struct_flag, argv);
     } else if (struct_flag->action == 't') {
         print_tarball(struct_flag, argv);
+    } else if (struct_flag->action == 'r') {
+        update_tarball(struct_flag, argv);
     }
 }

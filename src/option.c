@@ -361,7 +361,7 @@ int create_tarball(flag_t* struct_flag, char** argv) {
 
         if(directory != NULL){
             closedir(directory);
-            add_tar_content(argv[struct_flag->array_file[index]], null_string, file, 1);
+            status = add_tar_content(argv[struct_flag->array_file[index]], null_string, file, 1);
             get_folder_info(argv[struct_flag->array_file[index]], null_string, file);
         } else {
             status = add_tar_content(argv[struct_flag->array_file[index]], null_string, file, 0);
@@ -510,4 +510,43 @@ int print_tarball(flag_t* struct_flag, char** argv) {
 
     close(file);
     return 0;
+}
+
+// update
+
+int update_tarball(flag_t* struct_flag, char** argv) {
+    if (struct_flag == 0) {
+        return 0;
+    }
+
+    int file = open(argv[struct_flag->index_tarball], O_RDWR);
+    char null_string[512] = {0};
+    int index = 0;
+    int status = 0;
+    DIR* directory;
+
+    lseek(file, -1024, SEEK_END);
+    
+    while(index < struct_flag->length_file) {
+        directory = opendir(argv[struct_flag->array_file[index]]);
+
+        if(directory != NULL){
+            closedir(directory);
+            status = add_tar_content(argv[struct_flag->array_file[index]], null_string, file, 1);
+            get_folder_info(argv[struct_flag->array_file[index]], null_string, file);
+        } else {
+            status = add_tar_content(argv[struct_flag->array_file[index]], null_string, file, 0);
+        }
+
+        if(status < 0) {
+            printf("my_tar: the program encountered an error\n");
+            close(file);
+            return status;
+        }
+        index += 1;
+    }
+    write(file, null_string, 512);
+    write(file, null_string, 512);
+    close(file);
+    return status;
 }
