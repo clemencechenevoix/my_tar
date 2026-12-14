@@ -65,6 +65,15 @@ void my_memset(void* string, char charact, int length) {
     }
 }
 
+void my_memset_int_array(int* int_array, int length, int integer) {
+    int index = 0;
+    
+    while (index < length) {
+        int_array[index] = integer;
+        index += 1;
+    }
+}
+
 int my_write(char* string, int fd) {
     return write(fd, string, my_length(string));
 }
@@ -162,4 +171,20 @@ void free_flag(flag_t* struct_flag) {
 
 void free_start_header(start_header_t* struct_start_header) {
     free(struct_start_header);
+}
+
+void free_file_time(read_time_t* file_time, int status) {
+    int index = 0;
+
+    if (status >= 0) {
+        while (index < file_time->length) {
+            free(file_time->array_name[index]);
+            free(file_time->array_time[index]);
+            index += 1;
+        }
+    }
+
+    free(file_time->array_name);
+    free(file_time->array_time);
+    free(file_time);
 }

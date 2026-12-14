@@ -291,6 +291,7 @@ char* get_path(char* folder_name, char* file_name){
 }
 
 int get_folder_info(char* folder_name, char* null_string, int fd) {
+    printf("b\n");
     DIR* directory;
     DIR* entry_directory;
     struct dirent* entry;
@@ -309,10 +310,12 @@ int get_folder_info(char* folder_name, char* null_string, int fd) {
 
         entry_directory = opendir(path);
         if(entry_directory != NULL){
+            printf("c\n");
             closedir(entry_directory);
             add_tar_content(path, null_string, fd, 1);
             get_folder_info(path, null_string, fd);
         } else {
+            printf("d\n");
             add_tar_content(path, null_string, fd, 0);
         }
 
@@ -454,22 +457,13 @@ void check_printing_file(flag_t* struct_flag, char** argv, char* read_buffer, in
     }
 }
 
-void init_found(int* is_found, int length, int integer) {
-    int index = 0;
-    
-    while (index < length) {
-        is_found[index] = integer;
-        index += 1;
-    }
-}
-
 int print_part_tarball(flag_t* struct_flag, char** argv, int fd) {
     char read_buffer[512];
     int nb = 512;
     int is_header = 1;
 
     int* is_found = malloc(sizeof(int) * struct_flag->length_file);
-    init_found(is_found, struct_flag->length_file, 0);
+    my_memset_int_array(is_found, struct_flag->length_file, 0);
 
     nb = read(fd, read_buffer, 512);
     while(nb == 512) {
@@ -512,7 +506,7 @@ int print_tarball(flag_t* struct_flag, char** argv) {
     return 0;
 }
 
-// update
+// --- update tarball --- //
 
 int update_tarball(flag_t* struct_flag, char** argv) {
     if (struct_flag == 0) {
@@ -526,7 +520,7 @@ int update_tarball(flag_t* struct_flag, char** argv) {
     DIR* directory;
 
     lseek(file, -1024, SEEK_END);
-    
+  
     while(index < struct_flag->length_file) {
         directory = opendir(argv[struct_flag->array_file[index]]);
 
@@ -548,5 +542,114 @@ int update_tarball(flag_t* struct_flag, char** argv) {
     write(file, null_string, 512);
     write(file, null_string, 512);
     close(file);
+    return status;
+}
+
+// --- update tarball if newer --- //
+
+int get_nb_elm_tarball(char* read_buffer, int fd) {
+    int counter = 0;
+    int is_header = 1;
+    int nb_read = read(fd, read_buffer, 512);
+
+    while(nb_read == 512) {
+        if (is_header == 1) {
+            counter += 1;
+
+            if (read_buffer[156] != '5') {
+                is_header = 0;
+            }
+        } else if (read_buffer[511] == 0) {
+            is_header = 1;
+        }
+        
+        nb_read = read(fd, read_buffer, 512);
+    }
+
+    return counter;
+}
+
+void get_time(read_time_t* file_time, char* read_buffer, int index_array) {
+    int index_character = 0;
+    
+    file_time->array_time[index_array] = malloc(sizeof(char) * 12);
+    while (index_character < 12) {
+        file_time->array_time[index_array][index_character] = read_buffer[136 + index_character];
+        index_character += 1;
+    }
+}
+
+read_time_t* read_update_tarball(flag_t* struct_flag, char** argv, int fd) {
+    char read_buffer[512];
+    int is_header = 1;
+    int index = 0;
+    int nb_file = get_nb_elm_tarball(read_buffer, fd);
+    printf("nb_file: %d\n", nb_file);
+
+    read_time_t* file_time = malloc(sizeof(read_time_t));
+    file_time->array_name =  malloc(sizeof(char*) * nb_file);
+    file_time->array_time = malloc(sizeof(char*) * nb_file);
+    file_time->length = nb_file;
+
+    lseek(fd, 0, SEEK_SET);
+    int nb_read = read(fd, read_buffer, 512);
+    if(nb_read != 512){
+        error_flag(struct_flag, "my_tar: Does not look like a tarball\n", -9);
+    }
+    printf("0\n");
+    while(nb_read == 512 && index < nb_file) {
+        printf("a\n");
+        if (is_header == 1) {
+            file_time->array_name[index] = malloc(sizeof(char) * (my_length(read_buffer) + 1));
+            printf("b\n");
+            my_strcpy(file_time->array_name[index], read_buffer);
+            printf("c\n");
+            get_time(file_time, read_buffer, index);
+            index += 1;
+
+            if (read_buffer[156] != '5') {
+                is_header = 0;
+            }
+        } else if (read_buffer[511] == 0) {
+            is_header = 1;
+        }
+        
+        nb_read = read(fd, read_buffer, 512);
+    }
+
+    return file_time;
+}
+
+int update_time_tarball(flag_t* struct_flag, char** argv) {
+    if (struct_flag == 0) {
+        return 0;
+    }
+
+    int file = open(argv[struct_flag->index_tarball], O_RDWR);
+    char null_string[512] = {0};
+    int index = 0;
+    int status = 0;
+    DIR* directory;
+
+    read_time_t* file_time = read_update_tarball(struct_flag, argv, file);
+    if (struct_flag->status < 0) {
+        close(file);
+        free_file_time(file_time, struct_flag->status);
+        return struct_flag->status;
+    }
+
+    lseek(file, -1024, SEEK_END);
+
+    while (index < file_time->length) {
+        printf("%s\n",file_time->array_name[index]);
+        write(0, file_time->array_time[index], 12);
+        write(0, "\n", 1);
+        index += 1;
+    }
+
+    // write(file, null_string, 512);
+    // write(file, null_string, 512);
+    close(file);
+    free_file_time(file_time, struct_flag->status);
     return status;
 }

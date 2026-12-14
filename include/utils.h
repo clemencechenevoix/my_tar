@@ -15,6 +15,12 @@ typedef struct flags_s{
     int status;
 }flag_t;
 
+typedef struct read_time_s{
+    char** array_name;
+    char** array_time;
+    int length;
+}read_time_t;
+
 typedef struct posix_header
 {                              /* byte offset */
   char name[100];               /*   0 */
@@ -42,6 +48,7 @@ typedef struct posix_header
 int my_length(char*);
 void my_strcpy(char*, char*);
 void my_memset(void*, char, int);
+void my_memset_int_array(int*, int, int);
 int my_write(char*, int);
 int my_power(int, int);
 void my_itoa(char*, int, int);
@@ -58,3 +65,4 @@ flag_t* error_flag(flag_t*, char*, int);
 // - free - /
 void free_flag(flag_t*);
 void free_start_header(start_header_t*);
+void free_file_time(read_time_t*, int);
